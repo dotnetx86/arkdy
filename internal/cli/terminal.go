@@ -5,6 +5,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"log"
 	"log/slog"
 	"os"
 
@@ -22,7 +23,7 @@ func Run(ctx context.Context) {
 
 	if *help {
 		fmt.Printf("This program demonstrates a simple p2p chat application using libp2p\n\n")
-		fmt.Println("Usage: Run './chat -d <MULTIADDR>' where <MULTIADDR> is multiaddress of previous listener host.")
+		fmt.Println("Usage: Run './arkdy -d <MULTIADDR>' where <MULTIADDR> is multiaddress of previous listener host.")
 
 		os.Exit(0)
 	}
@@ -47,7 +48,7 @@ func PutData(rw *bufio.ReadWriter) error {
 		// str, _ := rw.ReadString('\n')
 
 		if err != nil {
-			return err
+			log.Fatal(err)
 		}
 		if str != "\n" {
 			// Green console colour: 	\x1b[32m
@@ -65,10 +66,13 @@ func GetData(rw *bufio.ReadWriter) error {
 		fmt.Print("> ")
 		sendData, err := stdReader.ReadString('\n')
 		if err != nil {
-			return err
+			log.Fatal(err)
 		}
 
-		messaging.Write(rw, sendData)
+		err = messaging.Write(rw, sendData)
+		if err != nil {
+			log.Fatal(err)
+		}
 
 		// rw.WriteString(fmt.Sprintf("%s\n", sendData))
 		// rw.Flush()

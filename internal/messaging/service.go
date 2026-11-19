@@ -15,7 +15,8 @@ func Init(ctx context.Context, port int) (host.Host, error) {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("Run './chat -d /ip4/127.0.0.1/tcp/%v/p2p/%s' on another console.\n", port, h.ID())
+
+	fmt.Printf("Run './arkdy -d /ip4/127.0.0.1/tcp/%v/p2p/%s' on another console.\n", port, h.ID())
 
 	return h, err
 }
