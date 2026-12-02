@@ -17,7 +17,19 @@ type HostConfig struct {
 }
 
 func NewHost(ctx context.Context, cfg HostConfig) (host.Host, error) {
-	addr, _ := ma.NewMultiaddr(fmt.Sprintf("/ip4/0.0.0.0/tcp/%d", cfg.Port))
+	listenAddrs := []string{
+		"/ip4/0.0.0.0/tcp/0",
+		"/ip4/0.0.0.0/udp/0/quic-v1",
+	}
+
+	addrs := make([]ma.Multiaddr, 0, len(listenAddrs))
+	for _, addr := range listenAddrs {
+		parsed, err := ma.NewMultiaddr(addr)
+		if err != nil {
+			return nil, fmt.Errorf("Error parsing multiaddress: %v", err)
+		}
+		addrs = append(addrs, parsed)
+	}
 
 	priv, err := identity.CreateIdentity()
 	if err != nil {
@@ -26,13 +38,13 @@ func NewHost(ctx context.Context, cfg HostConfig) (host.Host, error) {
 
 	h, err := libp2p.New(
 		libp2p.Identity(priv),
-		libp2p.ListenAddrs(addr),
+		libp2p.ListenAddrs(addrs...),
 		libp2p.Security(noise.ID, noise.New),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("Error creating a host: %v", err)
 	}
 
-	slog.Debug("Successfully created a host", "priv", priv, "addr", addr)
+	slog.Debug("Successfully created a host", "priv", priv, "addrs", addrs)
 	return h, nil
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/dotnetx86/arkdy/internal/network"
@@ -17,10 +18,12 @@ type Message struct {
 }
 
 type Client struct {
-	host     host.Host
-	ctx      context.Context
-	cancel   context.CancelFunc
-	messages chan Message
+	host      host.Host
+	ctx       context.Context
+	cancel    context.CancelFunc
+	messages  chan Message
+	Connected []peer.ID
+	Selected  peer.ID
 }
 
 func NewClient(ctx context.Context, cfg network.HostConfig) (*Client, error) {
@@ -33,6 +36,11 @@ func NewClient(ctx context.Context, cfg network.HostConfig) (*Client, error) {
 	c := &Client{host: h, ctx: clientCtx, cancel: cancel, messages: make(chan Message, 64)}
 
 	network.HandleIncoming(clientCtx, h, func(ctx context.Context, peerID peer.ID, data []byte) error {
+		if !slices.Contains(c.Connected, peerID) {
+			slog.Debug("New connection", "peerID", peerID)
+			c.Connected = append(c.Connected, peerID)
+		}
+
 		select {
 		case c.messages <- Message{From: peerID, Text: string(data)}:
 			return nil
@@ -44,12 +52,24 @@ func NewClient(ctx context.Context, cfg network.HostConfig) (*Client, error) {
 	return c, nil
 }
 
+func (c *Client) Addresses() []string {
+	info := peer.AddrInfo{ID: c.host.ID(), Addrs: c.host.Addrs()}
+	addrs, _ := peer.AddrInfoToP2pAddrs(&info)
+
+	result := make([]string, 0, len(addrs))
+	for _, addr := range addrs {
+		result = append(result, addr.String())
+	}
+
+	return result
+}
+
 func (c *Client) Messages() <-chan Message { return c.messages }
 
-func (c *Client) Connect(ctx context.Context, multiaddr string) error {
+func (c *Client) Connect(ctx context.Context, multiaddr string) (peer.ID, error) {
 	addrInfo, err := peer.AddrInfoFromString(multiaddr)
 	if err != nil {
-		return fmt.Errorf("Error building AddrInfo: %v", err)
+		return "", fmt.Errorf("Error building AddrInfo: %v", err)
 	}
 
 	connectCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -59,11 +79,11 @@ func (c *Client) Connect(ctx context.Context, multiaddr string) error {
 
 	err = c.host.Connect(connectCtx, *addrInfo)
 	if err != nil {
-		return fmt.Errorf("Error connecting to a peer: %v", err)
+		return "", fmt.Errorf("Error connecting to a peer: %v", err)
 	}
 
 	slog.Debug("Successfully connected to the peer", "multiaddr", multiaddr)
-	return nil
+	return addrInfo.ID, nil
 }
 
 func (c *Client) Disconnect() error {
