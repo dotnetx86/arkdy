@@ -19,9 +19,10 @@ import (
 
 func Run(ctx context.Context) {
 	// dest := flag.String("d", "", "Destination address")
-	port := flag.Int("p", 9000, "Port number")
+	// port := flag.Int("p", 9000, "Port number")
 	help := flag.Bool("help", false, "Display the help message")
 	debug := flag.Bool("debug", false, "Show debug information")
+	relay := flag.String("relay", "", "Relay address")
 
 	flag.Parse()
 
@@ -42,7 +43,15 @@ func Run(ctx context.Context) {
 	})
 	slog.SetDefault(slog.New(handler))
 
-	client, err := core.NewClient(ctx, network.HostConfig{Port: *port})
+	cfg := network.HostConfig{}
+	if *relay != "" {
+		info, err := peer.AddrInfoFromString(*relay)
+		if err == nil {
+			cfg.Relays = []peer.AddrInfo{*info}
+		}
+	}
+
+	client, err := core.NewClient(ctx, cfg)
 	if err != nil {
 		log.Fatalf("Error initializing the client: %v", err)
 		return
