@@ -14,10 +14,31 @@ import (
 
 	core "github.com/dotnetx86/arkdy/internal/client"
 	"github.com/dotnetx86/arkdy/internal/network"
+	db_funcs "github.com/dotnetx86/arkdy/internal/db"
+    "database/sql"
+	uuid "github.com/google/uuid"
 	"github.com/libp2p/go-libp2p/core/peer"
 )
 
 func Run(ctx context.Context) {
+	dbPath := "localdb_msgs.db"
+	if _, err := os.Stat(dbPath); os.IsNotExist(err) {
+		db_funcs.CreateMsgsDB()
+	} else if err != nil {
+		log.Fatal(err)
+	}
+
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+
+	if err := db.Ping(); err != nil {
+		log.Fatal(err)
+	}
+
+
 	// dest := flag.String("d", "", "Destination address")
 	port := flag.Int("p", 9000, "Port number")
 	help := flag.Bool("help", false, "Display the help message")
@@ -76,6 +97,23 @@ func Run(ctx context.Context) {
 
 		case msg := <-client.Messages():
 			fmt.Printf("[%s] %s\n", msg.From, msg.Text)
+			seq, err := db_funcs.GetNextSeq(db, msg.From.String())
+			if err != nil {
+				log.Printf("Error getting next message sequence: %v", err)
+				continue
+			}
+			msg_tw := db_funcs.Message{
+				MsgID: NewID(),
+				ChatID: msg.From.String(),
+				Sealed: []byte(msg.Text),
+				Seq: seq,
+				Status: "received",
+			}
+			if err := db_funcs.AddMessage(db, msg_tw); err != nil {
+				log.Printf("Error saving message: %v", err)
+			}
+
+
 
 		case line, ok := <-lines:
 			if !ok {
@@ -171,6 +209,10 @@ func printHelp() {
 	fmt.Println("  /chat <index>         Select a connected peer")
 	fmt.Println("  /connect <multiaddr>  Connect to a peer")
 	fmt.Println("  /quit                 Exit the application")
+}
+
+func NewID() string {
+    return uuid.NewString()
 }
 
 func parseArgs(line string) []string {

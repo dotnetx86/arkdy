@@ -1,3 +1,4 @@
+
 package db
 
 import (
@@ -10,7 +11,7 @@ type Message struct {
 	ChatID string
 	Seq    int64
 	Status string
-	Sealed bool
+	Sealed []byte
 }
 
 type General struct {
@@ -172,7 +173,7 @@ func UpdateMessageStatus(
 func UpdateMessageSealed(
 	db *sql.DB,
 	chatID, msgID string,
-	sealed bool,
+	sealed []byte,
 ) error {
 	result, err := db.Exec(`
 		UPDATE msgs
@@ -624,4 +625,16 @@ func checkAffected(result sql.Result) error {
 	}
 
 	return nil
+}
+
+func GetNextSeq(db *sql.DB, chatID string) (int64, error) {
+    var seq int64
+
+    err := db.QueryRow(`
+        SELECT COALESCE(MAX(seq), 0) + 1
+        FROM msgs
+        WHERE chat_id = ?
+    `, chatID).Scan(&seq)
+
+    return seq, err
 }

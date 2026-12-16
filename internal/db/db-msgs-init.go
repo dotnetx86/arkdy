@@ -17,7 +17,7 @@ func CreateMsgsDB() (*sql.DB, error) {
             chat_id TEXT NOT NULL,
             seq INTEGER NOT NULL,
             status TEXT NOT NULL,
-            sealed INTEGER NOT NULL DEFAULT 0,
+            sealed BLOB NOT NULL DEFAULT 0,
 
             UNIQUE(chat_id, msg_id)
         );
