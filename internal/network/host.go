@@ -8,11 +8,9 @@ import (
 
 	"github.com/dotnetx86/arkdy/internal/identity"
 	"github.com/libp2p/go-libp2p"
-	"github.com/libp2p/go-libp2p/core/event"
 	"github.com/libp2p/go-libp2p/core/host"
 	"github.com/libp2p/go-libp2p/core/peer"
 	"github.com/libp2p/go-libp2p/p2p/host/autorelay"
-	"github.com/libp2p/go-libp2p/p2p/security/noise"
 	ma "github.com/multiformats/go-multiaddr"
 )
 
@@ -40,10 +38,12 @@ func NewHost(ctx context.Context, cfg HostConfig) (host.Host, error) {
 		return nil, err
 	}
 
+	fmt.Println(cfg.Relays)
+
 	h, err := libp2p.New(
 		libp2p.Identity(priv),
 		libp2p.ListenAddrs(addrs...),
-		libp2p.Security(noise.ID, noise.New),
+		// libp2p.Security(noise.ID, noise.New),
 		libp2p.ForceReachabilityPrivate(),
 		libp2p.EnableAutoRelayWithStaticRelays(
 			cfg.Relays,
@@ -58,20 +58,25 @@ func NewHost(ctx context.Context, cfg HostConfig) (host.Host, error) {
 	}
 	slog.Debug("Successfully created a host", "addrs", addrs)
 
-	sub, err := h.EventBus().Subscribe(new(event.EvtLocalAddressesUpdated))
-	if err != nil {
-		panic(err)
-	}
-	defer sub.Close()
+	// err = h.Connect(ctx, cfg.Relays[0])
+	// if err != nil {
+	// 	log.Fatal(err)
+	// }
 
-	go func() {
-		for e := range sub.Out() {
-			evt := e.(event.EvtLocalAddressesUpdated)
-			for _, addr := range evt.Current {
-				fmt.Printf("[AutoRelay] Active Address: %s/p2p/%s\n", addr.Address, h.ID())
-			}
-		}
-	}()
+	// sub, err := h.EventBus().Subscribe(new(event.EvtLocalAddressesUpdated))
+	// if err != nil {
+	// 	panic(err)
+	// }
+	// defer sub.Close()
+
+	// go func() {
+	// 	for e := range sub.Out() {
+	// 		evt := e.(event.EvtLocalAddressesUpdated)
+	// 		for _, addr := range evt.Current {
+	// 			fmt.Printf("[AutoRelay] Active Address: %s/p2p/%s\n", addr.Address, h.ID())
+	// 		}
+	// 	}
+	// }()
 
 	return h, nil
 }
