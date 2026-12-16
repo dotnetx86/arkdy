@@ -18,7 +18,7 @@ type Message struct {
 }
 
 type Client struct {
-	host      host.Host
+	Host      host.Host
 	ctx       context.Context
 	cancel    context.CancelFunc
 	messages  chan Message
@@ -33,7 +33,7 @@ func NewClient(ctx context.Context, cfg network.HostConfig) (*Client, error) {
 	}
 
 	clientCtx, cancel := context.WithCancel(ctx)
-	c := &Client{host: h, ctx: clientCtx, cancel: cancel, messages: make(chan Message, 64)}
+	c := &Client{Host: h, ctx: clientCtx, cancel: cancel, messages: make(chan Message, 64)}
 
 	network.HandleIncoming(clientCtx, h, func(ctx context.Context, peerID peer.ID, data []byte) error {
 		if !slices.Contains(c.Connected, peerID) {
@@ -53,7 +53,7 @@ func NewClient(ctx context.Context, cfg network.HostConfig) (*Client, error) {
 }
 
 func (c *Client) Addresses() []string {
-	info := peer.AddrInfo{ID: c.host.ID(), Addrs: c.host.Addrs()}
+	info := peer.AddrInfo{ID: c.Host.ID(), Addrs: c.Host.Addrs()}
 	addrs, _ := peer.AddrInfoToP2pAddrs(&info)
 
 	result := make([]string, 0, len(addrs))
@@ -77,7 +77,7 @@ func (c *Client) Connect(ctx context.Context, multiaddr string) (peer.ID, error)
 	stop := context.AfterFunc(c.ctx, cancel)
 	defer stop()
 
-	err = c.host.Connect(connectCtx, *addrInfo)
+	err = c.Host.Connect(connectCtx, *addrInfo)
 	if err != nil {
 		return "", fmt.Errorf("Error connecting to a peer: %v", err)
 	}
@@ -95,7 +95,7 @@ func (c *Client) Send(ctx context.Context, target peer.ID, text string) error {
 	sendCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	return network.Send(sendCtx, c.host, target, []byte(text))
+	return network.Send(sendCtx, c.Host, target, []byte(text))
 }
 
 // func Run(ctx context.Context, dest string, port int, PutData func(*bufio.ReadWriter) error, GetData func(*bufio.ReadWriter) error) {

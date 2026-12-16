@@ -107,6 +107,7 @@ func Run(ctx context.Context) {
 				ChatID: msg.From.String(),
 				Sealed: []byte(msg.Text),
 				Seq: seq,
+				Direction: "incoming",
 				Status: "received",
 			}
 			if err := db_funcs.AddMessage(db, msg_tw); err != nil {
@@ -126,6 +127,23 @@ func Run(ctx context.Context) {
 			if args == nil {
 				if client.Selected != "" && line != "" {
 					client.Send(ctx, client.Selected, line)
+					seq, err := db_funcs.GetNextSeq(db, client.Selected.String())
+					if err != nil {
+						log.Printf("Error getting next message sequence: %v", err)
+						continue
+					}
+					msg_tw := db_funcs.Message{
+						MsgID: NewID(),
+						ChatID: client.Selected.String(),
+						Sealed: []byte(line),
+						Seq: seq,
+						Direction: "outcoming",
+						Status: "received",
+					}
+					if err := db_funcs.AddMessage(db, msg_tw); err != nil {
+						log.Printf("Error saving message: %v", err)
+					}
+
 				}
 
 				continue

@@ -12,6 +12,7 @@ type Message struct {
 	Seq    int64
 	Status string
 	Sealed []byte
+	Direction string
 }
 
 type General struct {
@@ -57,13 +58,14 @@ type OutboxMessage struct {
 func AddMessage(db *sql.DB, msg Message) error {
 	_, err := db.Exec(`
 		INSERT INTO msgs
-		(msg_id, chat_id, seq, status, sealed)
-		VALUES (?, ?, ?, ?, ?)
+		(msg_id, chat_id, seq, status, direction, sealed)
+		VALUES (?, ?, ?, ?, ?, ?)
 	`,
 		msg.MsgID,
 		msg.ChatID,
 		msg.Seq,
 		msg.Status,
+		msg.Direction,
 		msg.Sealed,
 	)
 
