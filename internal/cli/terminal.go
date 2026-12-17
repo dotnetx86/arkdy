@@ -89,7 +89,7 @@ func Run(ctx context.Context) {
 				log.Fatalf("Error reading from stdin: %v", <-errCh)
 			}
 
-			slog.Debug("New line from input", 'line', line)
+			// slog.Debug("New line from input", 'line', line)
 			line = strings.TrimSpace(line)
 			args := parseArgs(line)
 			if args == nil {
