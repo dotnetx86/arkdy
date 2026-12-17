@@ -18,8 +18,6 @@ import (
 )
 
 func Run(ctx context.Context) {
-	// dest := flag.String("d", "", "Destination address")
-	// port := flag.Int("p", 9000, "Port number")
 	help := flag.Bool("help", false, "Display the help message")
 	debug := flag.Bool("debug", false, "Show debug information")
 	relay := flag.String("relay", "", "Relay address")
@@ -91,7 +89,7 @@ func Run(ctx context.Context) {
 				log.Fatalf("Error reading from stdin: %v", <-errCh)
 			}
 
-			fmt.Printf("New line from input: %s\n", line)
+			slog.Debug("New line from input", 'line', line)
 			line = strings.TrimSpace(line)
 			args := parseArgs(line)
 			if args == nil {
@@ -200,40 +198,3 @@ func parseArgs(line string) []string {
 	return args
 
 }
-
-// func PutData(rw *bufio.ReadWriter) error {
-// 	for {
-// 		str, err := messaging.Read(rw)
-// 		// str, _ := rw.ReadString('\n')
-
-// 		if err != nil {
-// 			log.Fatal(err)
-// 		}
-// 		if str != "\n" {
-// 			// Green console colour: 	\x1b[32m
-// 			// Reset console colour: 	\x1b[0m
-// 			fmt.Printf("%s", str)
-// 		}
-
-// 	}
-// }
-
-// func GetData(rw *bufio.ReadWriter) error {
-// 	stdReader := bufio.NewReader(os.Stdin)
-
-// 	for {
-// 		fmt.Print("> ")
-// 		sendData, err := stdReader.ReadString('\n')
-// 		if err != nil {
-// 			log.Fatal(err)
-// 		}
-
-// 		err = messaging.Write(rw, sendData)
-// 		if err != nil {
-// 			log.Fatal(err)
-// 		}
-
-// 		// rw.WriteString(fmt.Sprintf("%s\n", sendData))
-// 		// rw.Flush()
-// 	}
-// }
