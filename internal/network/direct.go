@@ -18,7 +18,8 @@ const (
 )
 
 func Send(ctx context.Context, h host.Host, target peer.ID, data []byte) error {
-	stream, err := NewStream(ctx, h, target)
+	streamCtx := network.WithAllowLimitedConn(ctx, "chat")
+	stream, err := NewStream(streamCtx, h, target)
 	if err != nil {
 		return err
 	}
